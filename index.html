@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Simple JavaScript CRUD</title>
+</head>
+<body>
+<h1>Student CRUD System</h1>
+<input type="hidden" id="editIndex" value="-1">
+
+<label>Student ID:</label>
+<input type="text" id="studentId">
+<br><br>
+
+<label>Student Name:</label>
+<input type="text" id="studentName">
+<br><br>
+
+<label>Course:</label>
+<input type="text" id="studentCourse">
+<br><br>
+
+<input type="button" onclick="saveStudent()" value="Save Student">
+<button onclick="clearForm()">Cancel</button>
+
+<hr>
+
+<h2>Student Records</h2>
+
+<!-- Search and Sort Controls -->
+<label>Search Student:</label>
+<input type="text" id="searchInput" onkeyup="searchStudents()" placeholder="Search by ID, Name, or Course...">
+<button onclick="sortByName()">Sort by Name</button>
+<button onclick="resetSearch()">Reset Search</button>
+<br><br>
+
+<table border="1" cellpadding="10">
+<thead>
+<tr>
+<th>Number</th>
+<th>Student ID</th>
+<th>Name</th>
+<th>Course</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="studentTable">
+</tbody>
+</table>
+
+<!-- Total Students Counter -->
+<p><strong>Total Students:</strong> <span id="totalCount">0</span></p>
+
+<script>
+
+        // Array used as temporary storage
+        let students = [];
+
+        // CREATE and UPDATE
+        function saveStudent() {
+            let id = document.getElementById("studentId").value.trim();
+            let name = document.getElementById("studentName").value.trim();
+            let course = document.getElementById("studentCourse").value.trim();
+            let editIndex = parseInt(document.getElementById("editIndex").value);
+
+            if (id == "" || name == "" || course == "") {
+                alert("Please complete all fields.");
+                return;
+            }
+
+            // Check for duplicate ID or Name using standard loop
+            for (let i = 0; i < students.length; i++) {
+                if (editIndex == -1 || editIndex != i) {
+                    if (students[i].id.toLowerCase() == id.toLowerCase()) {
+                        alert("Error: Student ID already exists.");
+                        return;
+                    }
+                    if (students[i].name.toLowerCase() == name.toLowerCase()) {
+                        alert("Error: Student Name already exists.");
+                        return;
+                    }
+                }
+            }
+
+            if (editIndex == -1) {
+                // CREATE
+                let newStudent = {
+                    id: id,
+                    name: name,
+                    course: course
+                };
+
+                // Add data without using push()
+                students[students.length] = newStudent;
+                alert("Student added successfully.");
+
+            } else {
+                // UPDATE
+                students[editIndex].id = id;
+                students[editIndex].name = name;
+                students[editIndex].course = course;
+
+                alert("Student updated successfully.");
+            }
+
+            clearForm();
+            displayStudents();
+        }
+
+        // READ / DISPLAY
+        function displayStudents(recordsToDisplay) {
+            let records = recordsToDisplay || students;
+            let table = document.getElementById("studentTable");
+            table.innerHTML = "";
+
+            if (records.length == 0) {
+                table.innerHTML = "<tr><td colspan='5'>No student records found.</td></tr>";
+            } else {
+                for (let index = 0; index < records.length; index++) {
+                    // Find actual index in global array for edit/delete functions
+                    let actualIndex = -1;
+                    for (let k = 0; k < students.length; k++) {
+                        if (students[k] == records[index]) {
+                            actualIndex = k;
+                            break;
+                        }
+                    }
+
+                    table.innerHTML +=
+                        "<tr>" +
+                        "<td>" + (index + 1) + "</td>" +
+                        "<td>" + records[index].id + "</td>" +
+                        "<td>" + records[index].name + "</td>" +
+                        "<td>" + records[index].course + "</td>" +
+                        "<td>" +
+                        "<button onclick='editStudent(" + actualIndex + ")'>Edit</button> " +
+                        "<button onclick='deleteStudent(" + actualIndex + ")'>Delete</button>" +
+                        "</td>" +
+                        "</tr>";
+                }
+            }
+
+            // Update total count display
+            document.getElementById("totalCount").innerText = students.length;
+        }
+
+        // Custom Helper: Manual substring check without array/string helper methods
+        function isSubstring(text, query) {
+            text = text.toLowerCase();
+            query = query.toLowerCase();
+
+            if (query.length == 0) return true;
+            if (query.length > text.length) return false;
+
+            for (let i = 0; i <= text.length - query.length; i++) {
+                let match = true;
+                for (let j = 0; j < query.length; j++) {
+                    if (text[i + j] != query[j]) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) return true;
+            }
+            return false;
+        }
+
+        // SEARCH (Manual loop search)
+        function searchStudents() {
+            let query = document.getElementById("searchInput").value.trim();
+            let matchedStudents = [];
+
+            for (let i = 0; i < students.length; i++) {
+                if (isSubstring(students[i].id, query) ||
+                    isSubstring(students[i].name, query) ||
+                    isSubstring(students[i].course, query)) {
+                    
+                    matchedStudents[matchedStudents.length] = students[i];
+                }
+            }
+
+            displayStudents(matchedStudents);
+        }
+
+        // Reset search filter
+        function resetSearch() {
+            document.getElementById("searchInput").value = "";
+            displayStudents();
+        }
+
+        // SORT BY NAME (Bubble Sort without using sort())
+        function sortByName() {
+            for (let i = 0; i < students.length - 1; i++) {
+                for (let j = 0; j < students.length - 1 - i; j++) {
+                    if (students[j].name.toLowerCase() > students[j + 1].name.toLowerCase()) {
+                        // Swap elements
+                        let temp = students[j];
+                        students[j] = students[j + 1];
+                        students[j + 1] = temp;
+                    }
+                }	
+            }
+
+            displayStudents();
+            alert("Students sorted by name successfully.");
+        }
+
+        // Select a student for editing
+        function editStudent(index) {
+            document.getElementById("studentId").value = students[index].id;
+            document.getElementById("studentName").value = students[index].name;
+            document.getElementById("studentCourse").value = students[index].course;
+            document.getElementById("editIndex").value = index;
+        }
+
+        // DELETE
+        function deleteStudent(index) {
+            let answer = confirm("Are you sure you want to delete this student?");
+
+            if (answer == false) {
+                return;
+            }
+
+            // Shift items left
+            for (let position = index; position < students.length - 1; position++) {
+                students[position] = students[position + 1];
+            }
+
+            // Reduce array length
+            students.length = students.length - 1;
+
+            clearForm();
+            displayStudents();
+
+            alert("Student deleted successfully.");
+        }
+
+        // Clear input fields
+        function clearForm() {
+            document.getElementById("studentId").value = "";
+            document.getElementById("studentName").value = "";
+            document.getElementById("studentCourse").value = "";
+            document.getElementById("editIndex").value = -1;
+        }
+
+        // Initially display empty table
+        displayStudents();
+
+</script>
+
+</body>
+</html>
